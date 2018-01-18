@@ -51,3 +51,17 @@ Then possibly the your Lisp debugger (SLIME or SLY) will be invoked.
 
 All of this information is written down in the form of the docstrings of the functions in snooze's api.lisp. I recomend you read these docstrings from beginning to end (it's not a very large file). Along with the tutorial, they are the best and only documentation I have.
 
+## Understanding verbose output for HTTP conditions
+
+This happened in issue https://github.com/joaotavora/snooze/issues/9.
+
+When using `SNOOZE:*CATCH-ERRORS*` set to `:verbose` or `nil`, you might see large texts mentioning error messages even on seemingly sane input. But it's not a bug in Snooze, it's just the way snooze works. For example, any HTTP client might call your route with an empty string to a query argument. The only way to do so is to use a malformed URL and the answer from the server *must* be a "400: Malformed" HTTP code. You can check that Snooze does respond with that code if you examine the HTTP headers.
+
+But, more interestingly, Snooze issues that error internally as a Lisp condition of a certain type, which in this case is `SNOOZE:UNCONVERTIBLE-ARGUMENT` Why? Well, you may want to present a pretty webpage explaining the error to your user. To do that, you should write a suitable `SNOOZE:EXPLAIN-CONDITION` method, specialized for that error class and for the `text/html` content type. The same if you want to provide a suitable JSON response. 
+
+See https://github.com/joaotavora/snooze#controlling-errors for more information on how to do this.
+
+If you don't have any of these methods, SNOOZE will do the following:
+
+* If you have `SNOOZE:*CATCH-ERRORS*` set to `:verbose` (as you do in this example, keeping in mind that it is something that shouldn't be in a production server), you get a long message that basically reminds you that you should write a `SNOOZE:EXPLAIN-CONDITION` method.
+* If you have `SNOOZE:*CATCH-ERRORS*` set to `t` (the default), you get a very terse text response (along with the correct HTTP error code).
